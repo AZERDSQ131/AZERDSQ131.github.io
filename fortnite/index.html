@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050a12">
+<title>Fortnite — 6 routes 5 min</title>
+<link rel="stylesheet" href="leaflet.css">
+<style>
+  :root{--bg:#050a12;--panel:#0b1420;--line:#1d2c44;--text:#eef4ff;--muted:#8fa4c4;--dim:#5b7294;--red:#ff3b30;--gold:#ffd447;--purple:#b45cff;--cyan:#7fe7ff;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;overflow:hidden;background:#03070d}
+  body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text)}
+  button{font-family:inherit;touch-action:manipulation}
+  #app{display:flex;flex-direction:column;width:100%;max-width:720px;height:100vh;height:100dvh;margin:0 auto;background:var(--bg);box-shadow:0 0 70px #0009;overflow:hidden}
+  header{flex:none;padding:calc(9px + var(--safe-top)) 12px 8px;background:linear-gradient(180deg,#08121f,#07101b);border-bottom:1px solid var(--line);z-index:600}
+  .headRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+  .kicker{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--dim);font-weight:900}
+  h1{font-size:19px;line-height:1.05;margin:2px 0 0;letter-spacing:-.02em}
+  .badge{font-size:9px;font-weight:900;color:var(--red);border:1px solid #4a1c1c;background:#241014;border-radius:7px;padding:5px 7px;white-space:nowrap}
+  .chips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;height:32px;border:1px solid var(--line);background:#0a1524;color:var(--muted);border-radius:9px;padding:0 11px;font-size:11px;font-weight:900;cursor:pointer}
+  .chip.active{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 4px 16px #ff3b3044}
+  #map{flex:1;min-height:0;position:relative;background:#06101d}
+  .mapbtn{position:absolute;top:10px;right:10px;z-index:500;width:38px;height:38px;border-radius:11px;border:1px solid #2a3c5e;background:#08111dd9;color:#dbe7f8;font-size:17px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);cursor:pointer}
+  .mapbtn:active{transform:scale(.94)}
+  .chipOnMap{position:absolute;left:10px;bottom:10px;z-index:500;background:#07101bd9;border:1px solid #243753;border-radius:8px;padding:5px 8px;color:var(--muted);font-size:10px;backdrop-filter:blur(8px);pointer-events:none;max-width:78%}
+  .chipOnMap b{color:#fff}
+  .panel{flex:none;padding:9px 12px calc(9px + var(--safe-bottom));background:linear-gradient(0deg,#0b1420,#07101b);border-top:1px solid var(--line);z-index:600}
+  .routeTitle{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .routeTitle .dot{width:8px;height:8px;border-radius:50%;background:var(--red);flex:none;box-shadow:0 0 10px #ff3b3088}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:7px}
+  .cell{background:#0a1524;border:1px solid #16263c;border-radius:8px;padding:5px 3px;text-align:center;min-width:0}
+  .cell b{display:block;font-size:13px;line-height:1;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .cell span{display:block;font-size:7.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin-top:2px;font-weight:800}
+  .bottomRow{display:flex;align-items:center;gap:6px;margin-top:8px}
+  .nav{display:flex;gap:5px;flex:none}
+  .nav button,.fitbtn{height:34px;border:1px solid var(--line);background:#0a1524;color:var(--muted);border-radius:8px;font-size:11px;font-weight:900;padding:0 10px;cursor:pointer}
+  .nav button:active,.fitbtn:active{transform:scale(.96)}
+  .toggles{display:flex;gap:8px;flex:1;justify-content:flex-end;flex-wrap:wrap}
+  .toggles label{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--muted);cursor:pointer;user-select:none;white-space:nowrap}
+  .toggles input{accent-color:var(--red);margin:0;width:13px;height:13px}
+  .legend{display:flex;gap:9px;flex-wrap:wrap;margin-top:7px;font-size:8.5px;color:var(--muted)}
+  .lg{display:flex;align-items:center;gap:4px;white-space:nowrap}
+  .sw{width:9px;height:9px;border-radius:50%;flex:none}
+  .sw.hollow{background:none;border:2px solid var(--cyan)}
+  .startpin{width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 7px #ffffff22,0 0 18px #ffffff55}
+  .startlabel{font:900 9px/1 Inter;color:#fff;background:#07101be6;padding:3px 6px;border-radius:5px;border:1px solid #ffffff55;white-space:nowrap}
+  .leaflet-container{background:#06101d;font-family:Inter,system-ui,sans-serif}
+  .leaflet-control-zoom a{background:#0c1828!important;color:#eef4ff!important;border-color:#2a3c5e!important;width:28px!important;height:28px!important;line-height:26px!important;font-size:16px!important}
+  .leaflet-control-attribution{display:none}
+  .leaflet-tooltip{background:#0a1524;color:#eaf1ff;border:1px solid #2a3c5e;border-radius:8px;box-shadow:0 8px 24px #0009;font-size:11px;padding:5px 8px}
+  .leaflet-tooltip:before{display:none}
+  @media (max-width:380px){.stats{grid-template-columns:repeat(5,1fr)}.cell b{font-size:12px}.toggles{display:none}}
+  @media (min-width:700px){body{display:flex;align-items:center;justify-content:center;padding:18px 0}#app{height:min(900px,calc(100dvh - 36px));border:1px solid var(--line);border-radius:24px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="headRow">
+      <div><div class="kicker">Fortnite · build 43.11</div><h1>6 routes ~5 min</h1></div>
+      <div class="badge">LIVE MAP</div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </header>
+  <main id="map">
+    <button class="mapbtn" id="fit" aria-label="Recentrer">⌖</button>
+    <div class="chipOnMap" id="chipOnMap"></div>
+  </main>
+  <section class="panel">
+    <div class="routeTitle"><span class="dot"></span><span id="routeTitle"></span></div>
+    <div class="stats">
+      <div class="cell"><b id="sVal">—</b><span>attendus</span></div>
+      <div class="cell"><b id="sG">—</b><span>garantis</span></div>
+      <div class="cell"><b id="sR">—</b><span>rares</span></div>
+      <div class="cell"><b id="sD">—</b><span>distance</span></div>
+      <div class="cell"><b id="sT">—</b><span>temps</span></div>
+    </div>
+    <div class="bottomRow">
+      <div class="nav"><button id="prev">‹</button><button id="next">›</button><button class="fitbtn" id="fit2">Recentrer</button></div>
+      <div class="toggles">
+        <label><input type="checkbox" id="tgG" checked> Garantis</label>
+        <label><input type="checkbox" id="tgR" checked> Rares</label>
+        <label><input type="checkbox" id="tgN" checked> Non garantis</label>
+      </div>
+    </div>
+    <div class="legend">
+      <span class="lg"><span class="sw" style="background:var(--gold)"></span>Garanti</span>
+      <span class="lg"><span class="sw" style="background:var(--purple)"></span>Rare garanti</span>
+      <span class="lg"><span class="sw hollow"></span>Non garanti</span>
+      <span class="lg"><span class="sw" style="background:var(--red)"></span>Chemin</span>
+    </div>
+  </section>
+</div>
+<script src="leaflet.js"></script>
+<script src="viewer-data.js"></script>
+<script>
+(() => {
+  const R = window.FN_ROUTES, H = 2048;
+  const $ = id => document.getElementById(id);
+  const fmt = v => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+  const time = t => `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;
+  let current = 0;
+
+  const map = L.map('map', { crs: L.CRS.Simple, minZoom: -2, maxZoom: 2, zoomSnap: .25, zoomControl: true, attributionControl: false, preferCanvas: true });
+  const ll = (x,y) => [H-y, x];
+  const box = (x0,y0,x1,y1) => [[H-y1,x0],[H-y0,x1]];
+  L.imageOverlay('map-mobile.webp', [[0,0],[H,H]]).addTo(map);
+  map.setView([H/2,H/2], -2);
+  const routeLayer = L.layerGroup().addTo(map);
+  const chestLayer = L.layerGroup().addTo(map);
+  const canvas = L.canvas({ padding: .5 });
+  const RED = '#ff3b30';
+
+  R.forEach((r,i) => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.dataset.i = i;
+    b.innerHTML = `<b>${r.num}</b> · ${fmt(r.val)}`;
+    b.addEventListener('click', () => select(i));
+    $('chips').appendChild(b);
+  });
+
+  function fit(r = R[current]) {
+    const xs = r.cells.map(c => c[0]), ys = r.cells.map(c => c[1]);
+    const pad = 75;
+    map.flyToBounds(box(Math.max(0,Math.min(...xs)-pad),Math.max(0,Math.min(...ys)-pad),Math.min(H,Math.max(...xs)+pad),Math.min(H,Math.max(...ys)+pad)), { padding:[12,12], duration:.45 });
+  }
+
+  function marker(x,y,txt,color) {
+    const icon = L.divIcon({ className:'', html:`<div class="startpin" style="border-color:${color}"></div><div class="startlabel">${txt}</div>`, iconSize:[28,28], iconAnchor:[14,14] });
+    routeLayer.addLayer(L.marker(ll(x,y), { icon, zIndexOffset:1000 }));
+  }
+
+  function draw() {
+    const r = R[current];
+    routeLayer.clearLayers(); chestLayer.clearLayers();
+    const pts = r.cells.map(([x,y]) => ll(x,y));
+    routeLayer.addLayer(L.polyline(pts, { color:'#000', weight:10, opacity:.55, lineCap:'round' }));
+    routeLayer.addLayer(L.polyline(pts, { color:RED, weight:4.5, opacity:.98, lineCap:'round' }));
+    routeLayer.addLayer(L.polyline(pts, { color:'#fff', weight:1.4, opacity:.7, dashArray:'7 7', lineCap:'round' }));
+    marker(r.cells[0][0], r.cells[0][1], 'DÉPART', '#fff');
+    marker(r.cells[r.cells.length-1][0], r.cells[r.cells.length-1][1], 'FIN', '#ffd447');
+    if ($('tgG').checked) for (const [x,y] of r.gn) {
+      const m = L.circleMarker(ll(x,y), { renderer:canvas, radius:4.2, color:'#fff', weight:1.5, fillColor:'#ffd447', fillOpacity:1 });
+      m.bindTooltip('Coffre garanti', { direction:'top' }); chestLayer.addLayer(m);
+    }
+    if ($('tgR').checked) for (const [x,y] of r.gr) {
+      const m = L.circleMarker(ll(x,y), { renderer:canvas, radius:5.2, color:'#fff', weight:1.8, fillColor:'#b45cff', fillOpacity:1 });
+      m.bindTooltip('Rare garanti', { direction:'top' }); chestLayer.addLayer(m);
+    }
+    if ($('tgN').checked) for (const [x,y] of r.rand) {
+      const m = L.circleMarker(ll(x,y), { renderer:canvas, radius:4, color:'#7fe7ff', weight:2, fill:false });
+      m.bindTooltip('Coffre non garanti', { direction:'top' }); chestLayer.addLayer(m);
+    }
+    for (const [x,y] of r.bur) {
+      const m = L.circleMarker(ll(x,y), { renderer:canvas, radius:4.5, color:'#fff', weight:1.2, fillColor:'#b07a3a', fillOpacity:1 });
+      m.bindTooltip('Enterré', { direction:'top' }); chestLayer.addLayer(m);
+    }
+    $('sVal').textContent = fmt(r.val);
+    $('sG').textContent = r.gn.length + r.gr.length + '';
+    $('sR').textContent = r.gr.length + '';
+    $('sD').textContent = r.dist + ' m';
+    $('sT').textContent = time(r.time);
+    $('routeTitle').textContent = `${r.num} · ${r.name}`;
+    $('chipOnMap').innerHTML = `<b>${r.num} · ${r.name}</b> · ${fmt(r.val)} coffres · ${time(r.time)}`;
+    document.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', +b.dataset.i === current));
+  }
+
+  function select(i) { current = (i + R.length) % R.length; draw(); fit(); }
+  $('prev').addEventListener('click', () => select(current - 1));
+  $('next').addEventListener('click', () => select(current + 1));
+  $('fit').addEventListener('click', () => fit());
+  $('fit2').addEventListener('click', () => fit());
+  ['tgG','tgR','tgN'].forEach(id => $(id).addEventListener('change', draw));
+
+  const q = new URLSearchParams(location.search);
+  const start = Math.max(0, Math.min(R.length - 1, parseInt(q.get('route') || '1', 10) - 1 || 0));
+  current = start;
+  draw();
+  requestAnimationFrame(() => { map.invalidateSize(); fit(); });
+})();
+</script>
+</body>
+</html>
